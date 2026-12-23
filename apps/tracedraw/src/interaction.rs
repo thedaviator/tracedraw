@@ -7360,6 +7360,15 @@ impl App {
         // and S to make nodes symmetrical, so neither key gave the type
         // it stands for on the node it was pressed on (#2210).
         let nodes_chosen = self.tool == Tool::Shape && !self.node_selection.is_empty();
+        // The Mesh Fill tool with mesh nodes chosen: S and C the same.
+        if self.tool == Tool::MeshFill && self.selected_mesh_node().is_some() {
+            for (k, on) in [(Key::C, false), (Key::S, true)] {
+                if pressed(k, Modifiers::NONE) {
+                    self.set_mesh_node_smooth(on);
+                    return;
+                }
+            }
+        }
         if nodes_chosen {
             // The node commands' own keys (Object > Nodes, Shift and a
             // letter: To Line Shift+L, To Curve Shift+U, Cusp Shift+C,

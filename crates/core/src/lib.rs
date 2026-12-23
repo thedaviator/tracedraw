@@ -37,6 +37,7 @@ pub mod linked_text;
 pub mod live;
 pub mod live_paint;
 mod mesh_rings;
+mod mesh_smooth;
 pub mod nodes;
 pub mod outline_fx;
 pub mod page_range;

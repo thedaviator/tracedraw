@@ -5133,6 +5133,7 @@ impl<'a> Ctx<'a> {
                 color: *colours.get((i % cols) * rows + i / cols)?,
                 alpha: 1.0,
                 handles,
+                smooth: false,
             });
         }
         // The edge: the first row, the last column, the last row and the

@@ -171,6 +171,10 @@ next to it. Drag a handle sideways to bend the line between two nodes. Drag
 it along the line to set how far the color and the transparency reach: a
 longer handle carries its own node's color further.
 
+To take the corner out of the lines at a node, select it and press
+<kbd>S</kbd>, or click **Smooth** on the property bar: its handles line up
+and turn together. <kbd>C</kbd> or **Cusp** lets them move apart again.
+
 For round objects, choose **Spokes and rings** in the layout list at the
 start of the bar, then set how many of each. The rings run round the middle
 of the object, so a highlight at the center fades evenly to the edge. The

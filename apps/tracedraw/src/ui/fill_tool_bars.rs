@@ -218,6 +218,20 @@ pub fn mesh_bar(app: &mut App, ui: &mut Ui) {
     if r.changed() {
         app.set_mesh_node_alpha(1.0 - transparency as f32 / 100.0);
     }
+    // The chosen nodes' type, as on the Shape tool's bar.
+    let smooth_node = app.mesh_node_smooth();
+    {
+        use crate::ui::propbar::{pic_button, Pic};
+        for (on, pic, key) in [
+            (false, Pic::NodeCusp, "toolbar.cusp_tip"),
+            (true, Pic::NodeSmooth, "toolbar.smooth_tip"),
+        ] {
+            let tip = crate::ui::tips::keyed(key);
+            if pic_button(ui, pic, &tip, node.is_some(), smooth_node == Some(on)).clicked() {
+                app.set_mesh_node_smooth(on);
+            }
+        }
+    }
     // The mesh eyedropper: the next click takes a colour from the page
     // (an object, a picture or the mesh itself) for every chosen node
     // (discussion #2387).

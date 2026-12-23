@@ -18865,6 +18865,84 @@ fn a_click_selects_a_mesh_node_among_the_handles() {
     assert_eq!(mesh(&app).nodes[i].alpha, 0.0);
 }
 
+/// Mesh Fill: S makes the chosen mesh node smooth and C a cusp, keeping
+/// the tool. Smoothing a pulled-out node of the outer ring takes the
+/// corner out of the object too, in one undo step, and a handle dragged
+/// after turns the one opposite.
+#[test]
+fn a_mesh_node_is_made_smooth_and_its_handles_turn_together() {
+    use tracedraw_core::MeshHandle;
+    let (ctx, mut app, _) = setup();
+    app.snap.off = true;
+    app.set_mesh_layout(true);
+    app.set_mesh_rings(2, 8);
+    let id = app
+        .new_shape(ShapeKind::Ellipse {
+            rect: Rect::new(80.0, 20.0, 160.0, 100.0),
+            arc: None,
+        })
+        .expect("circle");
+    app.set_tool(Tool::MeshFill);
+    app.apply_mesh_fill(id);
+    app.select(vec![id]);
+    for _ in 0..3 {
+        frame(&ctx, &mut app, Vec::new(), Modifiers::NONE);
+    }
+    let mesh = |app: &App| match &app.doc().find_shape(id).expect("shape").fill {
+        tracedraw_core::Fill::Mesh(m) => m.clone(),
+        other => panic!("{other:?}"),
+    };
+    let bend = |m: &tracedraw_core::Mesh| {
+        let at = |h| m.handle_point(20, h).expect("handle") - m.nodes[20].pos;
+        let (a, b) = (at(MeshHandle::Right), at(MeshHandle::Left));
+        (a / a.hypot() + b / b.hypot()).hypot()
+    };
+    let pull = |app: &mut App, from: Point, by: (f64, f64)| {
+        let to = from + tracedraw_core::Vec2::from(by);
+        let (a, b) = (app.view.to_screen(from), app.view.to_screen(to));
+        drag(&ctx, app, a, b, Modifiers::NONE, Vec::new());
+    };
+    // The outer node at the right, with a corner put in the ring there.
+    let from = mesh(&app).nodes[20].pos;
+    pull(&mut app, from, (15.0, 0.0));
+    let from = mesh(&app).handle_point(20, MeshHandle::Right).expect("handle");
+    pull(&mut app, from, (-20.0, 6.0));
+    assert_eq!(app.selected_mesh_node(), Some((id, 20)));
+    let corner = mesh(&app);
+    assert!(bend(&corner) > 0.2, "{}", bend(&corner));
+    assert_eq!(app.mesh_node_smooth(), Some(false));
+    let shape = app.doc().find_shape(id).expect("shape").kind.clone();
+    let steps = app.engine.history_labels().0.len();
+    frame(&ctx, &mut app, vec![key(egui::Key::S, Modifiers::NONE)], Modifiers::NONE);
+    frame(&ctx, &mut app, Vec::new(), Modifiers::NONE);
+    assert_eq!(app.tool, Tool::MeshFill);
+    assert_eq!(app.mesh_node_smooth(), Some(true));
+    assert!(bend(&mesh(&app)) < 1e-9);
+    let s = app.doc().find_shape(id).expect("shape");
+    assert_ne!(s.kind, shape);
+    assert!(mesh(&app).covers(&s.local_path()));
+    assert_eq!(app.engine.history_labels().0.len(), steps + 1);
+    app.undo();
+    let s = app.doc().find_shape(id).expect("shape");
+    assert_eq!((&s.kind, &mesh(&app)), (&shape, &corner));
+    assert!(app.set_mesh_node_smooth(true));
+    // One handle dragged: the other turns, and the object follows.
+    let from = mesh(&app).handle_point(20, MeshHandle::Left).expect("handle");
+    pull(&mut app, from, (14.0, 3.0));
+    assert!(bend(&mesh(&app)) < 1e-9);
+    let s = app.doc().find_shape(id).expect("shape");
+    assert!(mesh(&app).covers(&s.local_path()));
+    // A cusp again: the handles stay, then move alone.
+    let smooth = mesh(&app);
+    frame(&ctx, &mut app, vec![key(egui::Key::C, Modifiers::NONE)], Modifiers::NONE);
+    assert_eq!(app.mesh_node_smooth(), Some(false));
+    assert_eq!(app.tool, Tool::MeshFill);
+    assert!(bend(&mesh(&app)) < 1e-9);
+    let from = smooth.handle_point(20, MeshHandle::Left).expect("handle");
+    pull(&mut app, from, (-12.0, 8.0));
+    assert!(bend(&mesh(&app)) > 0.1);
+}
+
 /// Discussion #2889, Mesh Fill: a double-click on an inner mesh node
 /// takes out the grid lines through it, as Delete does and as in
 /// CorelDRAW, one undo step; on an edge node the lines stay.

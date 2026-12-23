@@ -2009,6 +2009,10 @@ pub struct MeshNode {
     /// lines to the neighbours.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub handles: Option<[Point; 4]>,
+    /// A smooth node: the two handles of each grid line through it stay in
+    /// line, one turning with the other (see [`Mesh::set_node_smooth`]).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub smooth: bool,
 }
 
 /// Which of a node's four handles: the index into [`MeshNode::handles`].
@@ -2032,6 +2036,7 @@ impl MeshNode {
             color,
             alpha: 1.0,
             handles: None,
+            smooth: false,
         }
     }
 
@@ -2254,7 +2259,8 @@ impl Mesh {
 
     /// Move handle `h` of node `i` by `d`, bending the grid line it
     /// shapes; false where there is no such handle. The spoke a ring mesh
-    /// closes at bends in both its copies.
+    /// closes at bends in both its copies, and at a smooth node the handle
+    /// opposite turns along.
     pub fn move_handle(&mut self, i: usize, h: MeshHandle, d: Vec2) -> bool {
         let Some(at) = self.handle_point(i, h) else {
             return false;
@@ -2263,6 +2269,18 @@ impl Mesh {
         if !(to.x.is_finite() && to.y.is_finite()) {
             return false;
         }
+        if !self.place_handle(i, h, to) {
+            return false;
+        }
+        if self.nodes.get(i).is_some_and(|n| n.smooth) {
+            self.turn_opposite(i, h);
+        }
+        true
+    }
+
+    /// Handle `h` of node `i` put at `to`, in both copies of the spoke a
+    /// ring mesh closes at.
+    pub(crate) fn place_handle(&mut self, i: usize, h: MeshHandle, to: Point) -> bool {
         if matches!(h, MeshHandle::Down | MeshHandle::Up) && self.is_rings() {
             let cols = self.cols as usize;
             let (r, c) = self.row_col(i);
@@ -2383,6 +2401,7 @@ impl Mesh {
             color: lerp_color(p.color, q.color, t as f32),
             alpha: p.alpha + (q.alpha - p.alpha) * t as f32,
             handles: None,
+            smooth: false,
         };
         Some(mix(mix(a, b, fu), mix(d, e, fu), fv))
     }
@@ -2692,6 +2711,7 @@ fn split_nodes(a: &mut MeshNode, b: &mut MeshNode, t: f64, across: bool) -> Mesh
             color,
             alpha,
             handles: None,
+            smooth: false,
         };
     }
     use crate::geometry::{CubicBez, ParamCurve};
@@ -2724,6 +2744,7 @@ fn split_nodes(a: &mut MeshNode, b: &mut MeshNode, t: f64, across: bool) -> Mesh
         color,
         alpha,
         handles: None,
+        smooth: false,
     };
     n.set_handle(side0, side(side0));
     n.set_handle(side1, side(side1));

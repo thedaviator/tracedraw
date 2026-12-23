@@ -49,6 +49,17 @@ and moving a node or handle rebuilds only the edges that changed.
   shown, and a node under the pointer is dragged before it. A longer
   handle carries its own node's further, a shorter one brings the other
   end's closer.
+- A mesh node is a cusp or smooth (`MeshNode::smooth`, a cusp when a file
+  does not say). Smooth on the bar, or S with the Mesh Fill tool and a
+  node chosen, turns the two handles of each line that runs through the
+  chosen nodes to the direction between them, each as long as it was, so
+  the line has no corner there; from then on one turns with the other
+  (`Mesh::set_node_smooth`). Cusp, or C, lets them move apart again and
+  leaves the shape. At a node on the mesh's edge only the lines that go on
+  past it have two. In spokes and rings that holds round the spoke the
+  rings close at, and at the centre for each spoke and the one opposite
+  when their number is even; an outer node made smooth reshapes the object
+  as dragging it does.
 - The Properties panel shows the chosen nodes' transparency for every
   object with a mesh fill, greyed out until a node is chosen.
 - With a node selected, a click on a colour in the colour palette
@@ -133,6 +144,7 @@ picture, edited there as a grid.
 | Rings, Spokes (spokes and rings) | 2, 8 (the selected mesh's when there is one) | 1 to 50, 3 to 50 |
 | Smooth colour | off | |
 | Transparency (the selected node) | 0 % | 0 to 100 % |
+| Cusp, Smooth (the selected nodes) | Cusp | |
 | Colors | Aurora | Aurora, Sunset, Ocean, Candy, Forest, Neon, Document palette |
 | Shuffle | | every selected object gets a random mesh from the colours (below) |
 | Clear Mesh | | the selected objects lose their mesh fill (no fill) |
@@ -251,6 +263,8 @@ mesh.
 - `pick_drag_tests::the_outer_ring_bends_the_object`
 - `pick_drag_tests::the_handles_facing_a_mesh_node_are_dragged_from_it`
 - `pick_drag_tests::a_click_selects_a_mesh_node_among_the_handles`
+- `tracedraw_core::mesh_smooth::tests` (all of them)
+- `pick_drag_tests::a_mesh_node_is_made_smooth_and_its_handles_turn_together`
 - `tracedraw_render::tests::mesh_handles_set_how_far_a_fade_reaches`
 - `tracedraw_render::tests::a_ring_mesh_fills_its_object_and_closes_without_a_crease`
 - `mesh_tool::tests::spokes_and_rings_are_made_coloured_and_changed`

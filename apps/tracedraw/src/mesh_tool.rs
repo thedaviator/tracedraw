@@ -403,6 +403,48 @@ impl App {
         });
     }
 
+    /// Whether the chosen mesh node is smooth; `None` without one.
+    pub fn mesh_node_smooth(&self) -> Option<bool> {
+        let (id, i) = self.selected_mesh_node()?;
+        match &self.doc().find_shape(id)?.fill {
+            Fill::Mesh(m) => m.nodes.get(i).map(|n| n.smooth),
+            _ => None,
+        }
+    }
+
+    /// The chosen mesh nodes smooth, the grid lines running through them
+    /// without a corner, or cusps, their handles free; one undo step. An
+    /// object bent by its outer ring takes the ring's new edge. False when
+    /// no node is chosen.
+    pub fn set_mesh_node_smooth(&mut self, on: bool) -> bool {
+        let Some((id, nodes)) = self.selected_mesh_nodes() else {
+            return false;
+        };
+        let Some(s) = self.doc().find_shape(id) else {
+            return false;
+        };
+        let Fill::Mesh(old) = &s.fill else {
+            return false;
+        };
+        let mut m = old.clone();
+        for &i in &nodes {
+            m.set_node_smooth(i, on);
+        }
+        if m == *old {
+            return true;
+        }
+        let edge = ring_bend(s).and_then(|b| b.outline(&m));
+        let mut cmds: Vec<Command> = bent_kind(s, edge).into_iter().collect();
+        cmds.push(Command::SetFill {
+            shapes: vec![id],
+            fill: Fill::Mesh(m),
+        });
+        if let Err(e) = self.engine.run_batch("Mesh Node Type", &cmds) {
+            self.status = e.to_string();
+        }
+        true
+    }
+
     /// A palette colour for the chosen mesh nodes, all of them in one
     /// undo step (with the Mesh Fill or Shape tool). False when no node
     /// is chosen.
